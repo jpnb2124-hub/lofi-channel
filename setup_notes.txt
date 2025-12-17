@@ -1,0 +1,94 @@
+Lofi Channel Setup Documentation
+================================
+
+1. Folder Structure:
+--------------------
+lofi-channel/
+  audio/
+    track01.mp3
+    track02.mp3
+    track03.mp3
+    track04.mp3
+    track05.mp3
+    combined.mp3
+  visuals/
+    loop.mp4
+  output/
+    test_stream.mp4
+  scripts/
+    merge_audio.py
+    stream_live.py
+  .env
+
+2. .env File Template:
+-----------------------
+YT_STREAM_KEY=PLACEHOLDER
+VISUAL_PATH=visuals/loop.mp4
+AUDIO_PATH=audio/combined.mp3
+
+3. merge_audio.py Script:
+--------------------------
+import os
+from pydub import AudioSegment
+
+# Define the folder containing the MP3 tracks
+audio_folder = "audio"
+output_file = os.path.join(audio_folder, "combined.mp3")
+
+# List of track filenames in order
+track_files = [f"track0{i}.mp3" for i in range(1, 6)]
+
+# Load and concatenate tracks
+combined = AudioSegment.empty()
+for track in track_files:
+    track_path = os.path.join(audio_folder, track)
+    audio = AudioSegment.from_mp3(track_path)
+    combined += audio
+
+# Export the combined audio
+combined.export(output_file, format="mp3")
+print("Merged 5 MP3 tracks into audio/combined.mp3")
+
+4. stream_live.py Script:
+--------------------------
+import os
+from dotenv import load_dotenv
+import subprocess
+
+# Load environment variables
+load_dotenv()
+
+STREAM_KEY = os.getenv("YT_STREAM_KEY")
+VISUAL_PATH = os.getenv("VISUAL_PATH")
+AUDIO_PATH = os.getenv("AUDIO_PATH")
+
+def start_stream():
+    if not STREAM_KEY:
+        raise ValueError("Missing YT_STREAM_KEY in .env")
+
+    cmd = [
+        "ffmpeg",
+        "-stream_loop", "-1", "-i", VISUAL_PATH,
+        "-i", AUDIO_PATH,
+        "-shortest",
+        "-c:v", "libx264", "-preset", "veryfast",
+        "-c:a", "aac", "-b:a", "160k",
+        "-f", "flv", f"rtmp://a.rtmp.youtube.com/live2/{STREAM_KEY}"
+    ]
+
+    subprocess.run(cmd)
+
+if __name__ == "__main__":
+    start_stream()
+
+5. FFmpeg Local Test Command:
+------------------------------
+ffmpeg -stream_loop -1 -i visuals/loop.mp4 -i audio/combined.mp3 -shortest -c:v libx264 -preset veryfast -c:a aac -b:a 160k output/test_stream.mp4
+
+6. Instructions:
+-----------------
+- Download 5 royalty-free lofi tracks, save as track01.mp3 ... track05.mp3 in audio/.
+- Run merge_audio.py to create combined.mp3.
+- Place looping animation in visuals/loop.mp4.
+- Run FFmpeg test command to preview stream locally.
+- When YouTube streaming unlocks, replace PLACEHOLDER in .env with real stream key and run stream_live.py.
