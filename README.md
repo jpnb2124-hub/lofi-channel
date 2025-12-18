@@ -41,5 +41,6 @@ python scripts/stream_live.py
 • 	Explore cross-platform streaming.
 
 
----
+---# Lofi Channel
+Automated pipeline for creating and uploading lofi videos with cozy visuals and chill beats.
 
